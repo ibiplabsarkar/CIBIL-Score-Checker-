@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head> 
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CreditIQ — ML Credit Score Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style> 
+  /* ── Reset & Variables ─────────────────────────────────────────────────── */
+:root {
+  --bg:       #0a0f1e;
+  --surface:  #0d1526;
+  --surface2: #121d35;
+  --card:     #111827;
+  --border:   #1e2d45;
+  --accent:   #00d4ff;
+  --purple:   #7c3aed;
+  --green:    #10b981;
+  --yellow:   #f59e0b;
+  --orange:   #f97316;
+  --red:      #ef4444;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+  --radius:   14px;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { scroll-behavior: smooth; }
+
+body {
+  /* background: var(--bg); */
+  background-image: linear-gradient(to top, #30cfd0 0%, #330867 100%);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Background ────────────────────────────────────────────────────────── */
+body::before {
+  content:'';
+  position:fixed; inset:0; z-index:0;
+  background-image:
+    linear-gradient(rgba(99,102,241,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99,102,241,.03) 1px, transparent 1px);
+  background-size: 44px 44px;
+  pointer-events:none;
+}
+.orb {
+  position:fixed; border-radius:50%; filter:blur(90px);
+  opacity:.12; pointer-events:none; z-index:0;
+  animation: floatOrb 9s ease-in-out infinite;
+}
+.orb-1{ width:450px;height:450px; background:var(--purple); top:-120px; right:-120px; }
+.orb-2{ width:320px;height:320px; background:var(--accent);  bottom:80px; left:-80px; animation-delay:-4.5s; }
+@keyframes floatOrb {
+  0%,100%{ transform:translateY(0) scale(1); }
+  50%    { transform:translateY(-28px) scale(1.04); }
+}
+
+/* ── Header ────────────────────────────────────────────────────────────── */
+header {
+  position:sticky; top:0; z-index:100;
+  padding: 20px 40px;
+  display:flex; align-items:center; justify-content:space-between;
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(14px);
+  background:rgba(8,13,24,.6);
+}
+.logo { display:flex; align-items:center; gap:12px; }
+.logo-icon {
+  width:42px;height:42px;
+  background:linear-gradient(135deg,var(--accent),var(--purple));
+  border-radius:11px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;
+}
+.logo-text {
+  font-family:'Syne',sans-serif;
+  font-size:22px; font-weight:800; letter-spacing:-.5px;
+}
+.logo-text span{ color:var(--accent); }
+.header-right{ display:flex; align-items:center; gap:12px; }
+.badge {
+  background:rgba(0,212,255,.1);
+  border:1px solid rgba(0,212,255,.3);
+  color:var(--accent);
+  padding:6px 14px; border-radius:20px;
+  font-size:11px; letter-spacing:1.5px; text-transform:uppercase;
+}
+.acc-pill {
+  background:rgba(16,185,129,.12);
+  border:1px solid rgba(16,185,129,.3);
+  color:var(--green);
+  padding:6px 14px; border-radius:20px;
+  font-size:11px; letter-spacing:.5px;
+}
+
+/* ── Main ──────────────────────────────────────────────────────────────── */
+main {
+  position:relative; z-index:10;
+  max-width:1220px; margin:0 auto;
+  padding: 44px 24px 90px;
+}
+
+/* ── Hero ──────────────────────────────────────────────────────────────── */
+.hero { text-align:center; margin-bottom:52px; }
+.hero-tag {
+  display:inline-block;
+  background:rgba(124,58,237,.15);
+  border:1px solid rgba(124,58,237,.4);
+  color:#a78bfa;
+  padding:7px 18px; border-radius:20px;
+  font-size:11px; letter-spacing:2px; text-transform:uppercase;
+  margin-bottom:22px;
+}
+.hero h1 {
+  font-family:'Syne',sans-serif;
+  font-size:clamp(30px,5.5vw,62px);
+  font-weight:800; line-height:1.08; letter-spacing:-1.5px;
+  margin-bottom:18px;
+}
+.hero h1 em {
+  font-style:normal;
+  background:linear-gradient(90deg,var(--accent),var(--purple));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.hero p { color:var(--text); font-size:14px; max-width:480px; margin:0 auto; line-height:1.8; }
+
+/* ── Stats Row ─────────────────────────────────────────────────────────── */
+.stats-row {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:16px;
+  margin-bottom:32px;
+}
+.stat-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:20px; text-align:center;
+}
+.stat-num {
+  font-family:'Syne',sans-serif; font-size:26px; font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--purple));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.stat-label { font-size:11px; color:var(--muted); margin-top:5px; }
+
+/* ── Layout ────────────────────────────────────────────────────────────── */
+.layout {
+  display:grid; grid-template-columns:1fr 400px; gap:28px; align-items:start;
+}
+
+/* ── Form Card ─────────────────────────────────────────────────────────── */
+.form-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:36px;
+  transition: border-color .3s ease, box-shadow .3s ease, transform .3s ease;
+}
+.form-card:hover {
+  border-color: rgba(0,212,255,.35);
+  box-shadow: 0 0 0 1px rgba(0,212,255,.12), 0 20px 60px rgba(0,0,0,.4), 0 0 40px rgba(0,212,255,.06);
+  transform: translateY(-2px);
+}
+
+.section-title {
+  font-family:'Syne',sans-serif;
+  font-size:11px; font-weight:700;
+  letter-spacing:2px; text-transform:uppercase;
+  color:var(--muted); margin-bottom:20px;
+  display:flex; align-items:center; gap:10px;
+}
+.section-title::after {
+  content:''; flex:1; height:1px; background:var(--border);
+}
+
+.fields-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:14px;
+  margin-bottom:28px;
+}
+.field { display:flex; flex-direction:column; gap:7px; }
+.field.full { grid-column:1/-1; }
+
+label {
+  font-size:10px; letter-spacing:1.2px;
+  text-transform:uppercase; color:var(--muted); font-weight:500;
+}
+input, select {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:10px; padding:12px 15px;
+  color:var(--text); font-family:'DM Mono',monospace; font-size:13px;
+  width:100%;
+  transition:border-color .2s, box-shadow .2s;
+  appearance:none; -webkit-appearance:none;
+}
+input:focus, select:focus {
+  outline:none; border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(0,212,255,.1);
+}
+input::placeholder { color:var(--muted); }
+input.error { border-color:var(--red) !important; }
+
+select {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 14px center;
+  padding-right:36px; cursor:pointer;
+}
+select option { background:var(--surface); }
+
+/* Range */
+.range-wrap { display:flex; flex-direction:column; gap:8px; }
+.range-top   { display:flex; justify-content:space-between; align-items:center; }
+.range-val {
+  background:rgba(0,212,255,.1); border:1px solid rgba(0,212,255,.3);
+  color:var(--accent); padding:3px 11px; border-radius:8px;
+  font-size:12px; min-width:54px; text-align:center;
+}
+input[type="range"] {
+  padding:0; height:5px; border-radius:3px;
+  background:var(--border); cursor:pointer; border:none; box-shadow:none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance:none;
+  width:18px; height:18px; border-radius:50%;
+  background:var(--accent); cursor:pointer;
+  box-shadow:0 0 8px rgba(0,212,255,.5);
+}
+input[type="range"]:focus { box-shadow:none; border:none; }
+
+/* Predict button */
+.btn-predict {
+  width:100%; padding:16px;
+  background:linear-gradient(135deg,var(--accent),var(--purple));
+  border:none; border-radius:12px;
+  color:#fff;
+  font-family:'Syne',sans-serif;
+  font-size:15px; font-weight:700; letter-spacing:.8px;
+  cursor:pointer;
+  transition:transform .2s, box-shadow .2s, opacity .2s;
+  margin-top:8px;
+}
+.btn-predict:hover { transform:translateY(-2px); box-shadow:0 8px 30px rgba(0,212,255,.28); }
+.btn-predict:active{ transform:translateY(0); }
+.btn-predict:disabled{ opacity:.6; cursor:not-allowed; transform:none; }
+.btn-inner { display:flex; align-items:center; justify-content:center; gap:10px; }
+.spinner {
+  width:16px;height:16px;
+  border:2px solid rgba(255,255,255,.3);
+  border-top-color:#fff;
+  border-radius:50%;
+  animation:spin .7s linear infinite; display:none;
+}
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.loading .spinner    { display:block; }
+.loading .btn-icon   { display:none; }
+
+/* ── Result Panel ──────────────────────────────────────────────────────── */
+.result-panel { display:flex; flex-direction:column; gap:20px; }
+
+/* Score card */
+.score-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:30px; text-align:center;
+  position:relative; overflow:hidden;
+}
+.score-card::before {
+  content:''; position:absolute; top:0;left:0;right:0; height:3px;
+  background:linear-gradient(90deg,var(--accent),var(--purple));
+}
+
+.score-lbl { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:18px; }
+
+/* SVG meter */
+.meter-wrap { position:relative; width:170px; height:88px; margin:0 auto 18px; }
+.meter-svg  { width:100%; height:auto; overflow:visible; }
+.m-bg   { fill:none; stroke:var(--border); stroke-width:13; stroke-linecap:round; }
+.m-fill {
+  fill:none; stroke-width:13; stroke-linecap:round;
+  stroke-dasharray:220; stroke-dashoffset:220;
+  transition:stroke-dashoffset 1.6s cubic-bezier(.34,1.56,.64,1), stroke .5s;
+}
+.meter-num {
+  position:absolute; bottom:2px; left:50%; transform:translateX(-50%);
+  font-family:'Syne',sans-serif; font-size:32px; font-weight:800; line-height:1;
+  text-shadow: 0 0 20px currentColor;
+}
+
+.score-grade {
+  font-family:'Syne',sans-serif; font-size:24px; font-weight:800; letter-spacing:-.5px; margin-bottom:6px;
+}
+.score-desc  { font-size:12px; color:var(--muted); line-height:1.6; margin-bottom:14px; }
+.score-range { font-size:11px; color:var(--muted); }
+
+.verdict-badge {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:8px 20px; border-radius:50px;
+  font-family:'Syne',sans-serif; font-size:12px; font-weight:700;
+  letter-spacing:.5px; margin-top:6px;
+}
+.verdict-badge.approved { background:rgba(16,185,129,.15); color:var(--green);  border:1px solid rgba(16,185,129,.3); }
+.verdict-badge.review   { background:rgba(245,158,11,.15);  color:var(--yellow); border:1px solid rgba(245,158,11,.3); }
+.verdict-badge.declined { background:rgba(239,68,68,.15);   color:var(--red);    border:1px solid rgba(239,68,68,.3); }
+
+/* Confidence row */
+.conf-row {
+  display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; justify-content:center;
+}
+.conf-item {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:8px; padding:6px 12px;
+  font-size:11px; color:var(--muted);
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+  min-width:80px;
+}
+.conf-item .cv { font-size:13px; font-weight:600; }
+
+/* Placeholder */
+.placeholder {
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:center; padding:50px 20px; gap:14px; text-align:center;
+}
+.ph-icon {
+  width:64px;height:64px; background:var(--surface2);
+  border-radius:16px; border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center; font-size:28px;
+}
+.placeholder h3 { font-family:'Syne',sans-serif; font-size:16px; font-weight:700; }
+.placeholder p  { font-size:12px; color:var(--muted); line-height:1.7; }
+
+/* Factors card */
+.factors-card, .tips-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:24px;
+}
+.factor-row { margin-bottom:14px; }
+.factor-row:last-child { margin-bottom:0; }
+.factor-head { display:flex; justify-content:space-between; margin-bottom:6px; }
+.factor-name { font-size:12px; color:var(--muted); }
+.factor-val  { font-size:12px; font-weight:600; }
+.bar-bg { height:5px; background:var(--border); border-radius:3px; overflow:hidden; }
+.bar-fill {
+  height:100%; border-radius:3px; width:0;
+  transition:width 1.3s cubic-bezier(.34,1.56,.64,1);
+}
+
+/* Tips */
+.tip-item {
+  display:flex; gap:12px; align-items:flex-start;
+  padding:10px 0; border-bottom:1px solid var(--border);
+  font-size:12px; line-height:1.65; color:var(--muted);
+}
+.tip-item:last-child { border-bottom:none; padding-bottom:0; }
+.tip-icon { font-size:14px; flex-shrink:0; margin-top:1px; }
+
+/* Prob breakdown */
+.prob-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:20px; padding:24px;
+}
+.prob-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; font-size:12px; }
+.prob-row:last-child { margin-bottom:0; }
+.prob-name { width:80px; color:var(--muted); flex-shrink:0; }
+.prob-bar-bg { flex:1; height:6px; background:var(--border); border-radius:3px; overflow:hidden; }
+.prob-bar-fill { height:100%; border-radius:3px; width:0; transition:width 1.2s ease; }
+.prob-pct { width:40px; text-align:right; font-size:11px; }
+
+/* Animations */
+@keyframes fadeUp {
+  from{opacity:0;transform:translateY(18px);}
+  to  {opacity:1;transform:translateY(0);}
+}
+.fade-up { opacity:0; }
+.show .fade-up:nth-child(1){animation:fadeUp .45s .05s ease forwards;}
+.show .fade-up:nth-child(2){animation:fadeUp .45s .18s ease forwards;}
+.show .fade-up:nth-child(3){animation:fadeUp .45s .30s ease forwards;}
+.show .fade-up:nth-child(4){animation:fadeUp .45s .42s ease forwards;}
+
+/* ── Error toast ───────────────────────────────────────────────────────── */
+.toast {
+  position:fixed; bottom:28px; left:50%; transform:translateX(-50%);
+  background:#1e2d45; border:1px solid var(--red); color:var(--red);
+  padding:12px 24px; border-radius:12px; font-size:13px;
+  z-index:999; opacity:0; transition:opacity .3s;
+  pointer-events:none;
+}
+.toast.show { opacity:1; }
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+@media(max-width:960px){
+  .layout    { grid-template-columns:1fr; }
+  .stats-row { grid-template-columns:repeat(2,1fr); }
+  header     { padding:16px 20px; }
+  main       { padding:28px 16px 60px; }
+  .form-card { padding:24px; }
+}
+@media(max-width:560px){
+  .fields-grid{ grid-template-columns:1fr; }
+  .stats-row  { grid-template-columns:repeat(2,1fr); gap:10px; }
+  .hero h1    { font-size:26px; }
+  .badge, .acc-pill { display:none; }
+  .conf-row   { gap:6px; }
+  .conf-item  { min-width:70px; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- ── Header ── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">💳</div>
+    <div class="logo-text">Credit<span>IQ</span></div>
+  </div>
+  <div class="header-right">
+    <div class="acc-pill">🤖 GBM Model · {accuracy}% Acc</div>
+    <div class="badge">ML Powered</div>
+  </div>
+</header>
+
+<!-- ── Main ── -->
+<main>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-tag">⚡ Python ML · Gradient Boosting · scikit-learn</div>
+    <h1>Instant <em>Credit Score</em><br>Assessment</h1>
+    <p>A real scikit-learn Gradient Boosting model trained on 5,000+ applicants predicts your CIBIL score category in real-time.</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num">{{ accuracy }}%</div>
+      <div class="stat-label">Model Accuracy</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">5K+</div>
+      <div class="stat-label">Training Samples</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">200</div>
+      <div class="stat-label">Decision Trees</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">16</div>
+      <div class="stat-label">ML Features</div>
+    </div>
+  </div>
+
+  <!-- Layout -->
+  <div class="layout">
+
+    <!-- Form -->
+    <div class="form-card">
+
+      <div class="section-title">Personal Information</div>
+      <div class="fields-grid">
+        <div class="field">
+          <label>Age</label>
+          <input type="number" id="age" placeholder="e.g. 35" min="18" max="80">
+        </div>
+        <div class="field">
+          <label>Annual Income (₹)</label>
+          <input type="number" id="income" placeholder="e.g. 600000" min="0">
+        </div>
+        <div class="field">
+          <label>Employment Status</label>
+          <select id="employment">
+            <option value="">Select Status</option>
+            <option value="full_time">Full-Time Employed</option>
+            <option value="part_time">Part-Time Employed</option>
+            <option value="self_employed">Self-Employed</option>
+            <option value="unemployed">Unemployed</option>
+            <option value="retired">Retired</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Years Employed</label>
+          <input type="number" id="years_employed" placeholder="e.g. 5" min="0" max="50">
+        </div>
+      </div>
+
+      <div class="section-title">Loan Details</div>
+      <div class="fields-grid">
+        <div class="field">
+          <label>Loan Amount (₹)</label>
+          <input type="number" id="loan_amount" placeholder="e.g. 500000" min="0">
+        </div>
+        <div class="field">
+          <label>Loan Term (months)</label>
+          <select id="loan_term">
+            <option value="">Select Term</option>
+            <option value="12">12 months</option>
+            <option value="24">24 months</option>
+            <option value="36">36 months</option>
+            <option value="48">48 months</option>
+            <option value="60">60 months</option>
+            <option value="84">84 months</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Loan Purpose</label>
+          <select id="purpose">
+            <option value="">Select Purpose</option>
+            <option value="home">Home Purchase</option>
+            <option value="vehicle">Vehicle</option>
+            <option value="education">Education</option>
+            <option value="business">Business</option>
+            <option value="medical">Medical</option>
+            <option value="personal">Personal</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Collateral Available</label>
+          <select id="collateral">
+            <option value="">Select</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-title">Financial Profile</div>
+      <div class="fields-grid">
+        <div class="field">
+          <label>Existing Debt (₹)</label>
+          <input type="number" id="existing_debt" placeholder="e.g. 100000" min="0">
+        </div>
+        <div class="field">
+          <label>Monthly Expenses (₹)</label>
+          <input type="number" id="expenses" placeholder="e.g. 30000" min="0">
+        </div>
+        <div class="field">
+          <label>Savings / Assets (₹)</label>
+          <input type="number" id="savings" placeholder="e.g. 200000" min="0">
+        </div>
+        <div class="field">
+          <label>Dependents</label>
+          <input type="number" id="dependents" placeholder="e.g. 2" min="0" max="10">
+        </div>
+      </div>
+
+      <div class="section-title">Credit History</div>
+      <div class="fields-grid">
+        <div class="field">
+          <label>Previous Loans</label>
+          <input type="number" id="prev_loans" placeholder="e.g. 3" min="0">
+        </div>
+        <div class="field">
+          <label>Late Payments (2 yrs)</label>
+          <input type="number" id="late_payments" placeholder="e.g. 1" min="0">
+        </div>
+
+        <div class="field full range-wrap">
+          <div class="range-top">
+            <label>Credit Card Utilization</label>
+            <span class="range-val" id="util-disp">50%</span>
+          </div>
+          <input type="range" id="utilization" min="0" max="100" value="50"
+                 oninput="document.getElementById('util-disp').textContent=this.value+'%'">
+        </div>
+
+        <div class="field full range-wrap">
+          <div class="range-top">
+            <label>Debt-to-Income Ratio</label>
+            <span class="range-val" id="dti-disp">30%</span>
+          </div>
+          <input type="range" id="dti" min="0" max="100" value="30"
+                 oninput="document.getElementById('dti-disp').textContent=this.value+'%'">
+        </div>
+      </div>
+
+      <button class="btn-predict" id="predict-btn" onclick="runPredict()">
+        <div class="btn-inner">
+          <span class="btn-icon">🔮</span>
+          <div class="spinner"></div>
+          <span>Predict with ML Model</span>
+        </div>
+      </button>
+    </div>
+
+    <!-- Results -->
+    <div class="result-panel" id="result-panel">
+
+      <!-- Score card -->
+      <div class="score-card fade-up">
+        <div id="ph" class="placeholder">
+          <div class="ph-icon">📊</div>
+          <h3>Awaiting Assessment</h3>
+          <p>Complete the form and click Predict.<br>The Python ML model will analyse your profile.</p>
+        </div>
+        <div id="score-area" style="display:none">
+          <div class="score-lbl">CIBIL Credit Score</div>
+          <div class="meter-wrap">
+            <svg class="meter-svg" viewBox="0 0 170 90" xmlns="http://www.w3.org/2000/svg">
+              <path class="m-bg"   d="M15,80 A70,70 0 0,1 155,80"/>
+              <path class="m-fill" id="m-fill" d="M15,80 A70,70 0 0,1 155,80"/>
+            </svg>
+            <div class="meter-num" id="score-num">—</div>
+          </div>
+          <div class="score-grade" id="score-grade">—</div>
+          <div class="score-desc"  id="score-desc">—</div>
+          <div class="score-range" id="score-range"></div>
+          <div id="verdict-wrap"></div>
+          <div class="conf-row" id="conf-row"></div>
+        </div>
+      </div>
+
+      <!-- Factors -->
+      <div class="factors-card fade-up" id="factors-card" style="display:none">
+        <div class="section-title" style="margin-bottom:18px">Key Risk Factors</div>
+        <div id="factors-list"></div>
+      </div>
+
+      <!-- Probability breakdown -->
+      <div class="prob-card fade-up" id="prob-card" style="display:none">
+        <div class="section-title" style="margin-bottom:18px">Model Probability Breakdown</div>
+        <div id="prob-list"></div>
+      </div>
+
+      <!-- Tips -->
+      <div class="tips-card fade-up" id="tips-card" style="display:none">
+        <div class="section-title" style="margin-bottom:14px">Recommendations</div>
+        <div id="tips-list"></div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const PROB_COLORS = {
+  'Poor':'#ef4444','Fair':'#f97316','Good':'#f59e0b',
+  'Very Good':'#34d399','Excellent':'#10b981'
+};
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+function getFormData(){
+  return {
+    age:           document.getElementById('age').value,
+    income:        document.getElementById('income').value,
+    employment:    document.getElementById('employment').value,
+    years_employed:document.getElementById('years_employed').value,
+    loan_amount:   document.getElementById('loan_amount').value,
+    loan_term:     document.getElementById('loan_term').value,
+    existing_debt: document.getElementById('existing_debt').value,
+    expenses:      document.getElementById('expenses').value,
+    savings:       document.getElementById('savings').value,
+    dependents:    document.getElementById('dependents').value,
+    prev_loans:    document.getElementById('prev_loans').value,
+    late_payments: document.getElementById('late_payments').value,
+    purpose:       document.getElementById('purpose').value,
+    collateral:    document.getElementById('collateral').value,
+    utilization:   document.getElementById('utilization').value,
+    dti:           document.getElementById('dti').value,
+  };
+}
+
+function animateMeter(score, color){
+  // Arc length for M15,80 A70,70 0 0,1 155,80  → π × 70 ≈ 220
+  const ARC = 220;
+  const pct = (score - 300) / 600;
+  const offset = ARC - ARC * pct;
+  const fill = document.getElementById('m-fill');
+  fill.style.stroke = color;
+  fill.style.strokeDasharray = ARC;
+  setTimeout(()=>{ fill.style.strokeDashoffset = offset; }, 80);
+
+  // Count up number
+  const el = document.getElementById('score-num');
+  el.style.color = color;
+  let cur = 300; const step = (score-300)/60;
+  const tmr = setInterval(()=>{
+    cur = Math.min(cur+step, score);
+    el.textContent = Math.round(cur);
+    if(cur>=score) clearInterval(tmr);
+  },16);
+}
+
+function renderFactors(factors){
+  document.getElementById('factors-list').innerHTML = factors.map(f=>`
+    <div class="factor-row">
+      <div class="factor-head">
+        <span class="factor-name">${f.name}</span>
+        <span class="factor-val" style="color:${f.color}">${f.value}</span>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-fill" data-pct="${f.pct}" style="background:${f.color}"></div>
+      </div>
+    </div>`).join('');
+  setTimeout(()=>{
+    document.querySelectorAll('.bar-fill').forEach(b=> b.style.width = b.dataset.pct+'%');
+  },200);
+}
+
+function renderProbs(probs){
+  const colors = PROB_COLORS;
+  document.getElementById('prob-list').innerHTML = Object.entries(probs).map(([label,pct])=>`
+    <div class="prob-row">
+      <span class="prob-name">${label}</span>
+      <div class="prob-bar-bg">
+        <div class="prob-bar-fill" data-pct="${pct}" style="background:${colors[label]||'#64748b'}"></div>
+      </div>
+      <span class="prob-pct">${pct}%</span>
+    </div>`).join('');
+  setTimeout(()=>{
+    document.querySelectorAll('.prob-bar-fill').forEach(b=> b.style.width = b.dataset.pct+'%');
+  },300);
+}
+
+function renderTips(tips){
+  document.getElementById('tips-list').innerHTML = tips.map(t=>`
+    <div class="tip-item">
+      <span class="tip-icon">${t.icon}</span>
+      <span>${t.text}</span>
+    </div>`).join('');
+}
+
+async function runPredict(){
+  const btn = document.getElementById('predict-btn');
+  btn.disabled = true; btn.classList.add('loading');
+
+  try {
+    const data = getFormData();
+    // Validate required fields
+    if(!data.age || !data.income){
+      showToast('⚠️  Please enter at least your Age and Income.');
+      return;
+    }
+
+    const res  = await fetch('/predict', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+    const r = await res.json();
+
+    if(r.error){ showToast('❌ Error: '+r.error); return; }
+
+    // Show result area
+    document.getElementById('ph').style.display = 'none';
+    document.getElementById('score-area').style.display = 'block';
+    ['factors-card','prob-card','tips-card'].forEach(id=>{
+      document.getElementById(id).style.display='block';
+    });
+
+    // Score + meter
+    document.getElementById('score-grade').textContent = r.label;
+    document.getElementById('score-grade').style.color  = r.color;
+    document.getElementById('score-desc').textContent  = getDesc(r.band);
+    document.getElementById('score-range').textContent = `Score Range: ${r.range}`;
+    animateMeter(r.score, r.color);
+
+    // Verdict
+    document.getElementById('verdict-wrap').innerHTML =
+      `<div class="verdict-badge ${r.status}">${getVerdictIcon(r.status)} ${r.approval}</div>`;
+
+    // Confidence chips
+    document.getElementById('conf-row').innerHTML =
+      `<div class="conf-item"><span class="cv" style="color:var(--accent)">${r.confidence}%</span><span>Confidence</span></div>
+       <div class="conf-item"><span class="cv" style="color:var(--accent)">${r.score}</span><span>Est. Score</span></div>`;
+
+    renderFactors(r.factors);
+    renderProbs(r.probabilities);
+    renderTips(r.tips);
+
+    // Animate in
+    document.getElementById('result-panel').classList.add('show');
+
+    // Scroll to results on mobile
+    if(window.innerWidth < 960){
+      setTimeout(()=>{
+        document.getElementById('result-panel').scrollIntoView({behavior:'smooth',block:'start'});
+      }, 150);
+    }
+
+  } catch(err){
+    showToast('❌ Could not reach the server. Is Flask running?');
+    console.error(err);
+  } finally {
+    btn.disabled = false; btn.classList.remove('loading');
+  }
+}
+
+function getDesc(band){
+  const d = {
+    4:'Exceptional creditworthiness. Qualifies for premium rates and highest loan amounts.',
+    3:'Strong credit profile. Eligible for competitive interest rates and favourable terms.',
+    2:'Above-average credit. Qualifies for most loans with standard interest rates.',
+    1:'Below-average credit. May qualify for limited products at higher interest rates.',
+    0:'Significant credit risk. Loan approval unlikely without substantial collateral.',
+  };
+  return d[band] || '';
+}
+function getVerdictIcon(status){
+  return status==='approved'?'✅':status==='review'?'🔄':'❌';
+}
+</script>
+</body>
+</html>
